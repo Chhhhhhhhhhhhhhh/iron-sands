@@ -1,0 +1,13 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Dependencies & Caches
+node_modules/
+__pycache__/
+*.py[cod]
+*.log
+.cache/

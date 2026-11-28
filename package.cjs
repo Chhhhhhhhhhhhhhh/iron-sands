@@ -1,0 +1,11 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const zlib = require('node:zlib');
+const root = __dirname;
+let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+html = html.replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${fs.readFileSync(path.join(root, 'style.css'), 'utf8')}\n</style>`);
+for (const file of ['engine.js', 'district.js', 'scenery.js', 'tank-geometry.js', 'models.js', 'assets/red-mesa.js', 'landscape.js', 'renderer.js', 'game.js']) html = html.replace(`<script src="${file}"></script>`, () => `<script>\n${fs.readFileSync(path.join(root, file), 'utf8').replace(/<\/script/gi, '<\\/script')}\n</script>`);
+fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
+fs.writeFileSync(path.join(root, 'dist', 'index.html'), html);
+const bytes = Buffer.byteLength(html), gzip = zlib.gzipSync(html).length;
+console.log(`Built dist/index.html — ${bytes.toLocaleString()} bytes raw; ${gzip.toLocaleString()} bytes with gzip. No external assets or dependencies.`);

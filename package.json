@@ -1,0 +1,11 @@
+{
+  "name": "iron-sands",
+  "version": "8.5.0",
+  "private": true,
+  "description": "A multi-biome six-versus-six combined-arms Canvas 2D battlefield featuring four radically distinct tactical maps with unique topography, surfaces, weather and landmarks, four vehicle classes including an 8x8 wheeled IFV, class-exclusive loadouts, and destructible voxel scenery.",
+  "scripts": {
+    "start": "python -m http.server 4178 --bind 127.0.0.1",
+    "test": "node verify.cjs",
+    "build": "node package.cjs"
+  }
+}

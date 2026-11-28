@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171d18">
+ <meta name="description" content="铁砂：在延伸至地平线的荒野中驾驶坦克。第三人称追随、右键炮手瞄准、重炮和装甲交锋。">
+ <title>铁砂 · 阵营交锋</title>
+ <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23212b22'/%3E%3Cpath d='M6 12h26v5H6zm0 11h26v5H6zm8-6h13v6H14zm9 1h15v4H23z' fill='%23dac695'/%3E%3C/svg%3E">
+ <link rel="stylesheet" href="style.css">
+</head>
+<body>
+ <main id="field" class="field">
+  <canvas id="game" tabindex="0" aria-label="坦克战场。W S 进退，A D 转向，鼠标瞄准，左键开炮，按住右键进入炮手视角，1 主武器，2 副武器，Q 烟幕，R 自动修理，E 主动防御，Tab 战况计分板，Esc 暂停。"></canvas>
+  <div class="vignette"></div>
+  <div class="intro-shade" id="intro-shade"></div>
+  <section class="intro" id="intro">
+   <h1>铁砂<span>IRON SANDS</span></h1>
+   <p class="tagline">轰开街角的土墙，<br>给队友打出一条路。</p>
+   <fieldset id="battle-modes" class="battle-modes map-modes">
+    <legend>战场</legend>
+    <label><input type="radio" name="battle-mode" value="district" checked><span>水塔街区</span></label>
+    <label><input type="radio" name="battle-mode" value="canyon"><span>赤峡油站</span></label>
+    <label><input type="radio" name="battle-mode" value="snow"><span>雪岭哨站</span></label>
+    <label><input type="radio" name="battle-mode" value="woodland"><span>林谷要塞</span></label>
+    <label><input type="radio" name="battle-mode" value="campaign"><span>随机荒野</span></label>
+   </fieldset>
+   <div id="map-brief" class="map-brief" data-mood="desert" aria-live="polite">
+    <span id="map-mood" class="map-mood">赤岩边镇</span>
+    <strong id="map-tagline">巷战掩体 · 车库穿行 · 南侧断墙突袭</strong>
+   </div>
+   <fieldset id="chassis-modes" class="battle-modes chassis-modes">
+    <legend>战车</legend>
+    <label><input type="radio" name="chassis-mode" value="light" checked><span>M-01 游骑兵</span></label>
+    <label><input type="radio" name="chassis-mode" value="heavy"><span>M-02 铁砧</span></label>
+    <label><input type="radio" name="chassis-mode" value="ifv"><span>V-04 狼獾</span></label>
+    <label><input type="radio" name="chassis-mode" value="scout"><span>M-03 沙狐</span></label>
+   </fieldset>
+   <div id="chassis-stats" class="chassis-stats" data-chassis="light" aria-live="polite">
+    <div class="chassis-stats-head"><span id="chassis-role" class="chassis-role">主战坦克</span><strong id="chassis-summary">装甲 100 · 穿甲主炮 + 锁定导弹</strong></div>
+    <div class="chassis-meters">
+     <div><span>装甲</span><i><b id="stat-armor" style="width:56%"></b></i></div>
+     <div><span>火力</span><i><b id="stat-gun" style="width:78%"></b></i></div>
+     <div><span>机动</span><i><b id="stat-mob" style="width:77%"></b></i></div>
+    </div>
+   </div>
+   <div class="match-options" id="kill-options" hidden><label for="kill-limit">胜利目标</label><select id="kill-limit"><option value="30">30 次击毁</option><option value="50">50 次击毁</option><option value="100">100 次击毁</option></select><label for="wild-biome">地貌</label><select id="wild-biome"><option value="auto" selected>随机地貌</option><option value="desert">赤岩荒漠</option><option value="snow">雪岭冰原</option><option value="woodland">苍翠林谷</option></select></div>
+   <p class="match-rule" id="match-rule">6 对 6 · 累计占领镇口 45 秒获胜</p>
+   <div class="intro-actions"><button id="start" class="primary">开始交锋 <span>↗</span></button><button id="practice" class="quiet-button">自由试炮 <span>→</span></button></div>
+  </section>
+  <div class="intro-controls" id="intro-controls"><span><kbd>W S</kbd> 进退 <kbd>A D</kbd> 转向</span><span><kbd>鼠标</kbd> 瞄准 <kbd>左键</kbd> 开火</span><span><kbd>1 / 2</kbd> 切武器</span><span><kbd>按住右键</kbd> 炮手视角</span></div>
+  <div class="combat-ui" id="combat-ui" hidden>
+   <div class="mission"><div class="mission-kicker"><i></i> <span id="operation">水塔街区</span></div><div class="mission-main"><span id="roam-label">6 对 6</span><span class="mission-divider">/</span><span id="enemy-count">我方 6 / 敌方 6</span></div><div class="mission-small"><span id="game-clock">00:00</span><span id="kills">击毁 00</span><span id="distance">行进 0 m</span></div></div>
+   <div id="score-hud" class="score-hud"><div><strong id="blue-score">00</strong><span>:</span><strong id="red-score">00</strong></div><small id="score-target">镇口占领 45 秒获胜</small><span class="point-status" id="point-status" hidden></span></div>
+   <button id="pause" class="pause-button" aria-label="暂停游戏" title="暂停 / Esc"><span></span><span></span></button>
+   <div id="kill-feed" class="kill-feed" aria-live="polite"></div>
+   <div class="left-hud"><canvas id="radar" width="240" height="240" aria-label="周边敌军雷达"></canvas><div class="armor-info"><span id="tank-badge">M-01 / 游骑兵</span><strong id="hp-text">100<small>/100</small></strong></div><div class="hp-track"><div id="hp-fill"></div></div><div class="armor-caption" id="armor-label">装甲完整</div></div>
+   <div class="right-hud">
+    <div class="gear"><em id="surface-badge" class="surface-badge" hidden></em><span id="gear">N</span><strong id="speed">00</strong><small>km/h</small></div>
+    <div class="weapon-rack" role="group" aria-label="选择武器">
+     <button id="weapon-1" aria-pressed="true" data-ammo="ap" title="主武器"><kbd>1</kbd><span id="weapon-1-label">穿甲主炮</span></button>
+     <button id="weapon-2" aria-pressed="false" data-ammo="atgm" title="副武器"><kbd>2</kbd><span id="weapon-2-label">锁定导弹</span></button>
+    </div>
+    <div class="weapon" id="weapon-panel" data-ammo="ap"><div class="ammo-symbol" id="reload-ring"><i></i></div><div class="weapon-copy"><span id="weapon-name">穿甲主炮</span><strong id="reload-text">准备就绪</strong></div></div>
+    <div class="skill-rack" role="group" aria-label="战车技能">
+     <button id="smoke" title="展开烟幕，干扰敌方锁定"><span><kbd>Q</kbd> 烟幕</span><b id="smoke-count">4 枚</b></button>
+     <button id="field-repair" title="4 秒内持续修理并立即修复履带，受伤会中断"><span><kbd>R</kbd> 修理</span><b id="repair-state">就绪</b></button>
+     <button id="active-defense" title="开启 6 秒主动防御，拦截来弹"><span><kbd>E</kbd> 防御</span><b><i class="defense-led" aria-hidden="true"></i><span id="defense-state">就绪</span></b></button>
+    </div>
+   </div>
+   <div id="lock-warning" class="lock-warning" role="status" hidden></div>
+   <div class="driving-hint" id="driving-hint"><span><kbd>W S</kbd> 进退</span><span><kbd>A D</kbd> 转向</span><span><kbd>右键</kbd> 开镜</span><span><kbd>1 / 2</kbd> 切武器</span><span><kbd>Tab</kbd> 战报</span><span><kbd>Esc</kbd> 暂停</span></div>
+   <button id="practice-reply" class="practice-reply" type="button" aria-keyshortcuts="T" aria-pressed="false" hidden>开启还击</button>
+   <div class="pointer-hint" id="pointer-hint" hidden>单击战场，接管炮塔</div>
+  </div>
+  <div id="field-report" class="field-report" aria-live="polite"><span id="report-tag">CONTACT AHEAD</span><strong id="report-text">前方发现敌方装甲</strong></div>
+  <div id="respawn-wait" class="respawn-wait" hidden><span id="respawn-title">装甲失效</span><strong id="respawn-seconds">5 秒后重返战场</strong><small id="respawn-sub">队友仍在作战 · 比分继续累计</small></div>
+  <div id="notice" class="notice" aria-live="polite"></div>
+  <section id="scoreboard" class="scoreboard" aria-label="战况计分板" hidden>
+   <div class="sb-card">
+    <div class="sb-header">
+     <div class="sb-title"><strong id="sb-map">水塔街区</strong><small id="sb-rule">6 对 6 · 占领交锋</small></div>
+     <div class="sb-score"><strong id="sb-blue">00</strong><span>:</span><strong id="sb-red">00</strong></div>
+     <div class="sb-meta"><span id="sb-clock">00:00</span><small>松开 TAB 关闭</small></div>
+    </div>
+    <div class="sb-columns">
+     <div class="sb-team sb-blue">
+      <div class="sb-team-head"><span>蓝方装甲连</span><span>车种</span><span>状态</span><span>击毁/阵亡</span></div>
+      <div id="sb-blue-rows" class="sb-rows"></div>
+     </div>
+     <div class="sb-team sb-red">
+      <div class="sb-team-head"><span>红方装甲连</span><span>车种</span><span>状态</span><span>击毁/阵亡</span></div>
+      <div id="sb-red-rows" class="sb-rows"></div>
+     </div>
+    </div>
+   </div>
+  </section>
+  <div id="touch-controls" class="touch-controls" hidden>
+   <div id="move-stick" class="joystick"><i></i><span>驾驶</span></div>
+   <div id="aim-stick" class="joystick aim-stick"><i></i><span>瞄准</span></div>
+   <button id="scope-touch" class="scope-touch" aria-pressed="false">开镜</button>
+   <button id="fire-touch" class="scope-touch fire-touch">开火</button>
+  </div>
+  <section id="modal" class="modal" hidden><div class="menu-card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div id="modal-tag" class="menu-tag">ENGINE IDLING</div><h2 id="modal-title">暂驻荒野</h2><p id="modal-description">炮火稍歇，远征继续。</p><div id="result-stats" class="result-stats" hidden></div><div id="settings" class="settings"><div><label for="sound">战场声音 <kbd>M</kbd></label><button id="sound" class="toggle on" role="switch" aria-label="战场声音" aria-checked="true"><i></i></button></div><div><label for="shake">镜头冲击</label><button id="shake" class="toggle on" role="switch" aria-label="镜头冲击" aria-checked="true"><i></i></button></div><div><label for="sensitivity">瞄准灵敏度</label><input id="sensitivity" type="range" min="30" max="150" value="75" aria-label="瞄准灵敏度"></div><div><label for="render-quality">画质</label><select id="render-quality"><option value="clear">清晰</option><option value="balanced">均衡</option><option value="smooth">流畅</option></select></div><button id="fullscreen" class="fullscreen-button">切换全屏 ↗</button></div><button id="modal-action" class="primary">继续远征 <span>↗</span></button><div class="menu-bottom"><button id="restart" class="quiet-button">重新出击</button><button id="home" class="quiet-button">返回待命</button></div><p class="menu-help">W S 进退 · A D 转向 · 鼠标观察瞄准<br>左键开火 · 按住右键开镜 · F 视角回正 · Tab 战报<br>1 主武器 · 2 副武器 · Q 烟幕 · R 修理 · E 防御</p><div id="performance" class="performance"></div><div id="map-seed" class="performance"></div></div></section>
+  <noscript><div class="modal">请开启 JavaScript 以运行游戏。</div></noscript>
+ </main>
+ <script src="engine.js"></script><script src="district.js"></script><script src="scenery.js"></script><script src="tank-geometry.js"></script><script src="models.js"></script><script src="assets/red-mesa.js"></script><script src="landscape.js"></script><script src="renderer.js"></script><script src="game.js"></script>
+</body>
+</html>
